@@ -1,0 +1,179 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
+
+const posts = (await getCollection('blog'))
+  .filter((post) => !post.data.draft)
+  .sort((a, b) => {
+    if (a.data.pinned !== b.data.pinned) return a.data.pinned ? -1 : 1;
+    return b.data.date.valueOf() - a.data.date.valueOf();
+  });
+
+// Group by year (AntfuStyle classic)
+const grouped = posts.reduce<Record<number, typeof posts>>((acc, post) => {
+  const y = post.data.date.getFullYear();
+  if (!acc[y]) acc[y] = [];
+  acc[y].push(post);
+  return acc;
+}, {});
+
+const years = Object.keys(grouped)
+  .map(Number)
+  .sort((a, b) => b - a);
+
+function formatMonthDay(date: Date) {
+  return date.toLocaleDateString('en-US', { month: 'short', day: '2-digit' });
+}
+---
+
+<BaseLayout title="Blog" description="Technical articles, AI/ML derivations with LaTeX, systems notes, and essays in English and Chinese.">
+  <div class="slide-enter-content">
+    <header class="mb-10">
+      <p class="font-mono text-xs uppercase tracking-wider text-[var(--accent)] mb-2">
+        // Notes, Essays & Derivations
+      </p>
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <h1 class="text-3xl font-bold tracking-tight text-[var(--fg)]">Blog</h1>
+        <a
+          href="/rss.xml"
+          class="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--fg-subtle)] hover:text-[var(--accent)] transition-colors"
+        >
+          <Icon name="rss" class="w-3.5 h-3.5" />
+          <span>RSS Feed</span>
+        </a>
+      </div>
+      <p class="mt-2.5 text-[15px] text-[var(--fg-muted)] leading-relaxed">
+        Articles written naturally in English or 中文 — supporting <span class="font-mono text-xs px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)]">LaTeX</span>, annotated code blocks, and interactive MDX demos.
+      </p>
+
+      <!-- Language Filter (All / EN / 中文) -->
+      <div class="mt-6 flex items-center gap-2" id="blog-lang-filters">
+        <button
+          type="button"
+          data-lang="all"
+          class="px-3 py-1.5 rounded-lg text-xs font-mono border border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)] transition-colors cursor-pointer"
+        >
+          All ({posts.length})
+        </button>
+        <button
+          type="button"
+          data-lang="en"
+          class="px-3 py-1.5 rounded-lg text-xs font-mono border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg-muted)] hover:text-[var(--fg)] transition-colors cursor-pointer"
+        >
+          English ({posts.filter((p) => p.data.lang === 'en').length})
+        </button>
+        <button
+          type="button"
+          data-lang="zh"
+          class="px-3 py-1.5 rounded-lg text-xs font-mono border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg-muted)] hover:text-[var(--fg)] transition-colors cursor-pointer"
+        >
+          中文 ({posts.filter((p) => p.data.lang === 'zh').length})
+        </button>
+      </div>
+    </header>
+
+    <div class="space-y-12" id="blog-year-list">
+      {years.map((year) => (
+        <section data-year-group class="relative">
+          <!-- AntfuStyle Giant Watermark Year -->
+          <div
+            aria-hidden="true"
+            class="select-none pointer-events-none font-mono font-bold text-6xl sm:text-7xl tracking-tighter text-transparent [-webkit-text-stroke:1.5px_var(--border-strong)] opacity-60 -mb-6 sm:-mb-7 pl-0.5"
+          >
+            {year}
+          </div>
+
+          <ul class="relative z-10 space-y-1">
+            {grouped[year].map((post) => (
+              <li data-post-lang={post.data.lang}>
+                <a
+                  href={`/blog/${post.id}`}
+                  class="group block py-3 px-3 -mx-3 rounded-xl hover:bg-[var(--bg-elevated)] border border-transparent hover:border-[var(--border)] transition-all"
+                >
+                  <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5">
+                    <div class="flex items-center flex-wrap gap-2">
+                      {post.data.pinned && (
+                        <span class="text-[var(--accent)]" title="Pinned">
+                          <Icon name="pin" class="w-3.5 h-3.5" />
+                        </span>
+                      )}
+                      <span class="text-[15.5px] font-medium text-[var(--fg)] group-hover:text-[var(--accent)] transition-colors">
+                        {post.data.title}
+                      </span>
+                      <span class="text-[10px] font-mono px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--fg-subtle)]">
+                        {post.data.lang === 'zh' ? '中文' : 'EN'}
+                      </span>
+                      {post.data.math && (
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)]">
+                          LaTeX
+                        </span>
+                      )}
+                    </div>
+
+                    <div class="flex items-center gap-2 text-xs font-mono text-[var(--fg-subtle)] shrink-0 tabular-nums">
+                      {post.data.readingTime && (
+                        <>
+                          <span>{post.data.readingTime}</span>
+                          <span class="opacity-35">·</span>
+                        </>
+                      )}
+                      <time datetime={post.data.date.toISOString()}>
+                        {formatMonthDay(post.data.date)}
+                      </time>
+                    </div>
+                  </div>
+
+                  <p class="mt-1 text-[13.5px] text-[var(--fg-muted)] line-clamp-2">
+                    {post.data.description}
+                  </p>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  </div>
+</BaseLayout>
+
+<script is:inline>
+  function bindBlogLangFilter() {
+    const container = document.getElementById('blog-lang-filters');
+    const list = document.getElementById('blog-year-list');
+    if (!container || !list || container.dataset.bound) return;
+
+    container.dataset.bound = 'true';
+    const buttons = Array.from(container.querySelectorAll('button[data-lang]'));
+    const yearGroups = Array.from(list.querySelectorAll('[data-year-group]'));
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lang = btn.dataset.lang;
+        buttons.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('border-[var(--accent)]', active);
+          b.classList.toggle('bg-[var(--accent-soft)]', active);
+          b.classList.toggle('text-[var(--accent)]', active);
+          b.classList.toggle('border-[var(--border)]', !active);
+          b.classList.toggle('bg-[var(--bg-elevated)]', !active);
+          b.classList.toggle('text-[var(--fg-muted)]', !active);
+        });
+
+        yearGroups.forEach((group) => {
+          const items = Array.from(group.querySelectorAll('[data-post-lang]'));
+          let visibleCount = 0;
+          items.forEach((item) => {
+            const match = lang === 'all' || item.dataset.postLang === lang;
+            item.style.display = match ? '' : 'none';
+            if (match) visibleCount += 1;
+          });
+          group.style.display = visibleCount > 0 ? '' : 'none';
+        });
+      });
+    });
+  }
+
+  bindBlogLangFilter();
+  document.addEventListener('astro:after-swap', bindBlogLangFilter);
+</script>

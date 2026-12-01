@@ -1,0 +1,338 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
+import ProjectCard from '@/components/ProjectCard.astro';
+import PublicationCard from '@/components/PublicationCard.astro';
+import { siteConfig } from '@/config/site';
+
+const allProjects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const featuredProjects = allProjects.filter((p) => p.data.featured).slice(0, 4);
+
+const recentPosts = (await getCollection('blog'))
+  .filter((post) => !post.data.draft)
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  .slice(0, 5);
+
+// Tiny helper to render **bold** spans in heroIntro config cleanly
+function renderRichText(text: string) {
+  return text.split(/(\*\*.*?\*\*)/g).map((part) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return { bold: true, text: part.slice(2, -2) };
+    }
+    return { bold: false, text: part };
+  });
+}
+
+function formatDateShort(date: Date) {
+  return date.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+}
+---
+
+<BaseLayout>
+  <div class="slide-enter-content space-y-16">
+    <!-- =====================================================
+         HERO: AntfuStyle Minimalism + Refined ACG HUD Detail
+         ===================================================== -->
+    <section class="pt-2">
+      <div class="flex flex-col-reverse sm:flex-row sm:items-start justify-between gap-7">
+        <div class="flex-1 min-w-0">
+          {siteConfig.status.active && (
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 mb-4 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] backdrop-blur-sm text-[11px] font-mono text-[var(--fg-muted)]">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span class="text-[var(--accent)] font-medium">{siteConfig.status.code}</span>
+              <span class="opacity-35">/</span>
+              <span>{siteConfig.status.label}</span>
+            </div>
+          )}
+
+          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--fg)]">
+              {siteConfig.name}
+            </h1>
+            {siteConfig.nativeName && (
+              <span class="text-lg sm:text-xl font-medium text-[var(--fg-subtle)]">
+                {siteConfig.nativeName}
+              </span>
+            )}
+          </div>
+
+          <p class="mt-1.5 font-mono text-xs text-[var(--fg-subtle)] flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>{siteConfig.handle}</span>
+            <span class="opacity-40">·</span>
+            <span>{siteConfig.location}</span>
+          </p>
+
+          <div class="mt-5 space-y-3.5 text-[15.5px] leading-[1.82] text-[var(--fg-muted)]">
+            {siteConfig.heroIntro.map((paragraph) => (
+              <p>
+                {renderRichText(paragraph).map((seg) =>
+                  seg.bold ? (
+                    <strong class="font-medium text-[var(--fg)]">{seg.text}</strong>
+                  ) : (
+                    <span>{seg.text}</span>
+                  )
+                )}
+              </p>
+            ))}
+          </div>
+
+          <!-- Focus Pills -->
+          <div class="mt-5 flex flex-wrap gap-2">
+            {siteConfig.interests.map((topic) => (
+              <span class="px-2.5 py-1 text-xs font-mono rounded-md border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg-muted)]">
+                # {topic}
+              </span>
+            ))}
+          </div>
+
+          <!-- Social & Quick Links -->
+          <div class="mt-6 flex flex-wrap items-center gap-2">
+            {siteConfig.socials.map((s) => (
+              <a
+                href={s.url}
+                target={s.url.startsWith('http') ? '_blank' : undefined}
+                rel={s.url.startsWith('http') ? 'noopener noreferrer' : undefined}
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] text-xs font-mono text-[var(--fg-muted)] hover:text-[var(--accent)] hover:border-[var(--accent)]/50 transition-all"
+                title={s.name}
+              >
+                <Icon name={s.icon} class="w-3.5 h-3.5" />
+                <span>{s.name}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+
+        <!-- Interactive ACG Profile Avatar with Subtle HUD Orbit & Speech Bubble -->
+        <div class="relative shrink-0 self-start sm:mt-4">
+          <button
+            id="avatar-trigger"
+            type="button"
+            data-quotes={JSON.stringify(siteConfig.avatarQuotes)}
+            aria-label="Click avatar for a status note"
+            class="group relative block w-26 h-26 sm:w-32 sm:h-32 cursor-pointer focus:outline-none"
+          >
+            <!-- Subtle Rotating Dashed Tech Orbit -->
+            <svg
+              class="avatar-orbit absolute -inset-2 w-[calc(100%+16px)] h-[calc(100%+16px)] text-[var(--accent)]/40 group-hover:text-[var(--accent)]/85 transition-colors"
+              viewBox="0 0 120 120"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle
+                cx="60"
+                cy="60"
+                r="56"
+                stroke="currentColor"
+                stroke-width="1"
+                stroke-dasharray="4 6"
+              />
+            </svg>
+
+            <!-- Avatar Image -->
+            <div class="relative w-full h-full rounded-2xl overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-subtle)] shadow-sm group-hover:scale-[1.02] transition-transform duration-300">
+              <img
+                src={siteConfig.avatar}
+                alt={siteConfig.name}
+                width="128"
+                height="128"
+                class="w-full h-full object-cover"
+              />
+            </div>
+
+            <!-- Tiny Anime Corner Spark Badge -->
+            <span class="absolute -bottom-1.5 -right-1.5 flex items-center justify-center w-6 h-6 rounded-full bg-[var(--bg)] border border-[var(--border-strong)] text-[var(--accent)] shadow-xs group-hover:scale-110 transition-transform">
+              <Icon name="sparkles" class="w-3 h-3" />
+            </span>
+          </button>
+
+          <!-- Speech Bubble Toast -->
+          <div
+            id="avatar-bubble"
+            class="pointer-events-none opacity-0 translate-y-1 transition-all duration-250 absolute left-0 top-[calc(100%+10px)] sm:left-auto sm:top-auto sm:right-0 sm:bottom-[calc(100%+10px)] z-30 w-52 px-3 py-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] shadow-lg text-xs text-[var(--fg-muted)] leading-snug"
+          >
+            <span class="font-mono text-[10px] text-[var(--accent)] block mb-0.5">STATUS NOTE</span>
+            <span id="avatar-bubble-text"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         EXPERIENCE & EDUCATION
+         ===================================================== -->
+    <section>
+      <div class="flex items-baseline justify-between mb-6">
+        <div class="flex items-center gap-2.5">
+          <span class="font-mono text-xs text-[var(--accent)]">01</span>
+          <h2 class="text-lg font-semibold tracking-tight text-[var(--fg)]">Experience & Education</h2>
+        </div>
+        <a href="/about" class="text-xs font-mono text-[var(--fg-subtle)] hover:text-[var(--accent)] transition-colors">
+          Full CV →
+        </a>
+      </div>
+
+      <div class="relative border-l border-[var(--border)] ml-2 pl-6 space-y-7">
+        {siteConfig.experiences.map((exp) => (
+          <div class="relative">
+            <span class="absolute -left-[29px] top-1.5 w-2.5 h-2.5 rounded-full bg-[var(--bg)] border-2 border-[var(--accent)]"></span>
+
+            <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+              <div>
+                <h3 class="text-[15px] font-semibold text-[var(--fg)]">
+                  {exp.role}
+                </h3>
+                <div class="text-sm text-[var(--fg-muted)] mt-0.5 flex flex-wrap items-center gap-x-2">
+                  {exp.orgUrl ? (
+                    <a href={exp.orgUrl} target="_blank" rel="noopener noreferrer" class="link-underline">
+                      {exp.organization}
+                    </a>
+                  ) : (
+                    <span>{exp.organization}</span>
+                  )}
+                  <span class="opacity-40">·</span>
+                  <span class="text-xs font-mono text-[var(--fg-subtle)]">{exp.location}</span>
+                </div>
+              </div>
+              <span class="text-xs font-mono text-[var(--fg-subtle)] shrink-0">{exp.period}</span>
+            </div>
+
+            <ul class="mt-2.5 space-y-1.5 text-[13.5px] text-[var(--fg-muted)] leading-relaxed list-disc pl-4 marker:text-[var(--fg-subtle)]">
+              {exp.highlights.map((line) => (
+                <li>{line}</li>
+              ))}
+            </ul>
+
+            {exp.tags && exp.tags.length > 0 && (
+              <div class="mt-2.5 flex flex-wrap gap-1.5">
+                {exp.tags.map((tag) => (
+                  <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--fg-subtle)]">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- =====================================================
+         FEATURED PROJECTS
+         ===================================================== -->
+    <section>
+      <div class="flex items-baseline justify-between mb-6">
+        <div class="flex items-center gap-2.5">
+          <span class="font-mono text-xs text-[var(--accent)]">02</span>
+          <h2 class="text-lg font-semibold tracking-tight text-[var(--fg)]">Selected Projects</h2>
+        </div>
+        <a href="/projects" class="text-xs font-mono text-[var(--fg-subtle)] hover:text-[var(--accent)] transition-colors">
+          All projects →
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {featuredProjects.map((project) => (
+          <ProjectCard project={project} />
+        ))}
+      </div>
+    </section>
+
+    <!-- =====================================================
+         SELECTED PUBLICATIONS
+         ===================================================== -->
+    <section>
+      <div class="flex items-baseline justify-between mb-6">
+        <div class="flex items-center gap-2.5">
+          <span class="font-mono text-xs text-[var(--accent)]">03</span>
+          <h2 class="text-lg font-semibold tracking-tight text-[var(--fg)]">Publications & Preprints</h2>
+        </div>
+        <a href="/publications" class="text-xs font-mono text-[var(--fg-subtle)] hover:text-[var(--accent)] transition-colors">
+          View all →
+        </a>
+      </div>
+
+      <div class="space-y-4">
+        {siteConfig.publications.map((pub, idx) => (
+          <PublicationCard pub={pub} index={idx} />
+        ))}
+      </div>
+    </section>
+
+    <!-- =====================================================
+         RECENT WRITING (AntfuStyle Clean List)
+         ===================================================== -->
+    <section>
+      <div class="flex items-baseline justify-between mb-5">
+        <div class="flex items-center gap-2.5">
+          <span class="font-mono text-xs text-[var(--accent)]">04</span>
+          <h2 class="text-lg font-semibold tracking-tight text-[var(--fg)]">Recent Writing</h2>
+        </div>
+        <a href="/blog" class="text-xs font-mono text-[var(--fg-subtle)] hover:text-[var(--accent)] transition-colors">
+          All articles →
+        </a>
+      </div>
+
+      <div class="divide-y divide-[var(--border)] border-t border-b border-[var(--border)]">
+        {recentPosts.map((post) => (
+          <a
+            href={`/blog/${post.id}`}
+            class="group py-3.5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5 hover:pl-1.5 transition-all"
+          >
+            <div class="flex items-center flex-wrap gap-2 min-w-0">
+              <span class="text-[15px] text-[var(--fg)] group-hover:text-[var(--accent)] transition-colors font-medium">
+                {post.data.title}
+              </span>
+              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--fg-subtle)]">
+                {post.data.lang === 'zh' ? '中文' : 'EN'}
+              </span>
+              {post.data.math && (
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)]">
+                  LaTeX
+                </span>
+              )}
+            </div>
+            <time
+              datetime={post.data.date.toISOString()}
+              class="text-xs font-mono text-[var(--fg-subtle)] shrink-0 tabular-nums"
+            >
+              {formatDateShort(post.data.date)}
+            </time>
+          </a>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script is:inline>
+  function bindAvatarBubble() {
+    const trigger = document.getElementById('avatar-trigger');
+    const bubble = document.getElementById('avatar-bubble');
+    const bubbleText = document.getElementById('avatar-bubble-text');
+    if (!trigger || !bubble || !bubbleText || trigger.dataset.bound) return;
+
+    trigger.dataset.bound = 'true';
+    const quotes = JSON.parse(trigger.dataset.quotes || '[]');
+    let idx = 0;
+    let hideTimer = null;
+
+    trigger.addEventListener('click', () => {
+      if (!quotes.length) return;
+      bubbleText.textContent = quotes[idx % quotes.length];
+      idx += 1;
+
+      bubble.classList.remove('opacity-0', 'translate-y-1');
+      bubble.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        bubble.classList.add('opacity-0', 'translate-y-1');
+        bubble.classList.remove('opacity-100', 'translate-y-0');
+      }, 3600);
+    });
+  }
+
+  bindAvatarBubble();
+  document.addEventListener('astro:after-swap', bindAvatarBubble);
+</script>

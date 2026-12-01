@@ -1,0 +1,143 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { siteConfig } from '@/config/site';
+import AmbientCanvas from '@/components/AmbientCanvas.astro';
+import Navbar from '@/components/Navbar.astro';
+import Footer from '@/components/Footer.astro';
+import '@/styles/global.css';
+
+export interface Props {
+  title?: string;
+  description?: string;
+  wide?: boolean;
+}
+
+const {
+  title = siteConfig.siteTitle,
+  description = siteConfig.siteDescription,
+  wide = false,
+} = Astro.props;
+
+const fullTitle = title === siteConfig.siteTitle ? title : `${title} · ${siteConfig.name}`;
+---
+
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title={siteConfig.siteTitle} href="/rss.xml" />
+    <title>{fullTitle}</title>
+
+    <!-- Crisp Latin + CJK + Monospace Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Noto+Sans+SC:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <ClientRouter />
+
+    <!-- Prevent flash of wrong theme before first paint -->
+    <script is:inline>
+      (() => {
+        const apply = () => {
+          const saved = localStorage.getItem('theme');
+          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const isDark = saved ? saved === 'dark' : prefersDark;
+          document.documentElement.classList.toggle('dark', isDark);
+        };
+        apply();
+        document.addEventListener('astro:after-swap', apply);
+      })();
+    </script>
+  </head>
+
+  <body class="relative flex flex-col min-h-screen antialiased">
+    <AmbientCanvas />
+    <Navbar />
+
+    <main class={`relative z-10 flex-1 w-full mx-auto px-5 sm:px-6 pt-10 sm:pt-14 pb-10 ${wide ? 'max-w-5xl' : 'max-w-3xl'}`}>
+      <slot />
+    </main>
+
+    <Footer />
+
+    <!-- Global Enhancers: Code Block Copy Button & BibTeX Drawer Toggles -->
+    <script is:inline>
+      function enhanceInteractiveElements() {
+        // 1. Wrap Shiki <pre class="astro-code"> with language badge + copy button
+        document.querySelectorAll('pre.astro-code').forEach((pre) => {
+          if (pre.parentElement && pre.parentElement.classList.contains('code-block-wrapper')) return;
+
+          const lang = pre.getAttribute('data-language') || 'text';
+          const wrapper = document.createElement('div');
+          wrapper.className = 'code-block-wrapper';
+
+          const header = document.createElement('div');
+          header.className = 'code-block-header';
+
+          const langSpan = document.createElement('span');
+          langSpan.textContent = lang;
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.textContent = 'Copy';
+          copyBtn.className = 'hover:text-[var(--accent)] transition-colors cursor-pointer';
+          copyBtn.addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(pre.innerText);
+              copyBtn.textContent = 'Copied ✓';
+              setTimeout(() => {
+                copyBtn.textContent = 'Copy';
+              }, 1600);
+            } catch {}
+          });
+
+          header.appendChild(langSpan);
+          header.appendChild(copyBtn);
+
+          pre.parentNode.insertBefore(wrapper, pre);
+          wrapper.appendChild(header);
+          wrapper.appendChild(pre);
+        });
+
+        // 2. BibTeX toggle buttons
+        document.querySelectorAll('[data-bib-toggle]').forEach((btn) => {
+          if (btn.dataset.bound) return;
+          btn.dataset.bound = 'true';
+          btn.addEventListener('click', () => {
+            const target = document.getElementById(btn.dataset.bibToggle);
+            if (target) target.classList.toggle('hidden');
+          });
+        });
+
+        // 3. Generic copy buttons (e.g. BibTeX copy)
+        document.querySelectorAll('[data-copy-text]').forEach((btn) => {
+          if (btn.dataset.bound) return;
+          btn.dataset.bound = 'true';
+          btn.addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(btn.dataset.copyText || '');
+              const label = btn.querySelector('span');
+              if (label) {
+                const orig = label.textContent;
+                label.textContent = 'Copied ✓';
+                setTimeout(() => {
+                  label.textContent = orig;
+                }, 1600);
+              }
+            } catch {}
+          });
+        });
+      }
+
+      enhanceInteractiveElements();
+      document.addEventListener('astro:after-swap', enhanceInteractiveElements);
+    </script>
+  </body>
+</html>

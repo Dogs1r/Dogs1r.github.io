@@ -1,0 +1,93 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects');
+  return projects.map((project) => ({
+    params: { slug: project.id },
+    props: { project },
+  }));
+}
+
+const { project } = Astro.props;
+const { Content } = await render(project);
+const { title, subtitle, category, year, tags, metrics, github, demo, paper } = project.data;
+---
+
+<BaseLayout title={title} description={project.data.description}>
+  <article class="slide-enter-content">
+    <a
+      href="/projects"
+      class="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--fg-subtle)] hover:text-[var(--accent)] transition-colors mb-7"
+    >
+      ← Back to Projects
+    </a>
+
+    <header class="pb-7 border-b border-[var(--border)]">
+      <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--fg-subtle)] mb-2">
+        <span class="px-2 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)]">{category}</span>
+        <span>·</span>
+        <span>{year}</span>
+        {metrics && (
+          <>
+            <span>·</span>
+            <span class="text-[var(--fg-muted)]">{metrics}</span>
+          </>
+        )}
+      </div>
+
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--fg)]">{title}</h1>
+      <p class="mt-2 text-base text-[var(--fg-muted)]">{subtitle}</p>
+
+      <div class="mt-4 flex flex-wrap items-center gap-2">
+        {github && (
+          <a
+            href={github}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] text-xs font-mono text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
+          >
+            <Icon name="github" class="w-3.5 h-3.5" />
+            <span>GitHub Repo</span>
+          </a>
+        )}
+        {demo && (
+          <a
+            href={demo}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] text-xs font-mono text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
+          >
+            <Icon name="arrow-up-right" class="w-3.5 h-3.5" />
+            <span>Live Demo</span>
+          </a>
+        )}
+        {paper && (
+          <a
+            href={paper}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] text-xs font-mono text-[var(--fg)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
+          >
+            <Icon name="file-text" class="w-3.5 h-3.5" />
+            <span>Paper</span>
+          </a>
+        )}
+      </div>
+
+      <div class="mt-4 flex flex-wrap gap-1.5">
+        {tags.map((tag) => (
+          <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--fg-muted)]">
+            #{tag}
+          </span>
+        ))}
+      </div>
+    </header>
+
+    <div class="article-prose prose dark:prose-invert max-w-none mt-8">
+      <Content />
+    </div>
+  </article>
+</BaseLayout>

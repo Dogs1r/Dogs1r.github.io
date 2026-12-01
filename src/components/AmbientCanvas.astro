@@ -1,0 +1,238 @@
+---
+// Interactive AntfuStyle + Subtle Anime/ACG Ambient Background Canvas
+// Modes: 'neural' (constellation attention graph + subtle light motes) | 'sakura' (minimalist drifting petals & stars) | 'off'
+---
+
+<canvas
+  id="ambient-canvas"
+  transition:persist
+  aria-hidden="true"
+  class="fixed inset-0 pointer-events-none z-0 opacity-90 transition-opacity duration-500"
+></canvas>
+
+<script is:inline>
+  (() => {
+    if (window.__ambientCanvasInit) return;
+    window.__ambientCanvasInit = true;
+
+    const canvas = document.getElementById('ambient-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let mode = localStorage.getItem('ambient-mode') || (prefersReduced ? 'off' : 'neural');
+
+    let width = 0;
+    let height = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let rafId = null;
+
+    const mouse = { x: -9999, y: -9999, active: false };
+    let nodes = [];
+    let petals = [];
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      initParticles();
+    }
+
+    function initParticles() {
+      const count = Math.min(Math.floor((width * height) / 26000), 58);
+      nodes = Array.from({ length: count }, (_, i) => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.28,
+        vy: (Math.random() - 0.5) * 0.28,
+        r: Math.random() * 1.4 + 0.9,
+        spark: i % 7 === 0,
+        phase: Math.random() * Math.PI * 2,
+      }));
+
+      const petalCount = Math.min(Math.floor(width / 52), 26);
+      petals = Array.from({ length: petalCount }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: -0.25 - Math.random() * 0.35,
+        vy: 0.35 + Math.random() * 0.45,
+        size: 3.5 + Math.random() * 4.5,
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.015,
+        sway: Math.random() * Math.PI * 2,
+        isStar: Math.random() < 0.28,
+      }));
+    }
+
+    function drawFourPointStar(x, y, r, alpha, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = color;
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.quadraticCurveTo(0, 0, r, 0);
+      ctx.quadraticCurveTo(0, 0, 0, r);
+      ctx.quadraticCurveTo(0, 0, -r, 0);
+      ctx.quadraticCurveTo(0, 0, 0, -r);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawPetal(p, isDark) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle);
+      if (p.isStar) {
+        const starColor = isDark ? 'rgba(125, 211, 252, 0.55)' : 'rgba(2, 132, 199, 0.32)';
+        drawFourPointStar(0, 0, p.size * 0.95, 0.85, starColor);
+      } else {
+        ctx.fillStyle = isDark
+          ? 'rgba(244, 114, 182, 0.22)'
+          : 'rgba(236, 72, 153, 0.16)';
+        ctx.beginPath();
+        ctx.moveTo(0, -p.size);
+        ctx.bezierCurveTo(p.size * 0.85, -p.size * 0.5, p.size * 0.6, p.size * 0.7, 0, p.size);
+        ctx.bezierCurveTo(-p.size * 0.6, p.size * 0.7, -p.size * 0.85, -p.size * 0.5, 0, -p.size);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    let tick = 0;
+
+    function render() {
+      ctx.clearRect(0, 0, width, height);
+
+      if (mode === 'off') {
+        rafId = null;
+        return;
+      }
+
+      tick += 0.015;
+      const isDark = document.documentElement.classList.contains('dark');
+
+      if (mode === 'neural') {
+        const linkDist = 135;
+        const mouseDist = 165;
+        const baseNodeColor = isDark ? 'rgba(148, 163, 184, 0.34)' : 'rgba(100, 116, 139, 0.26)';
+        const accentColor = isDark ? 'rgba(56, 189, 248, 0.7)' : 'rgba(2, 132, 199, 0.5)';
+
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          n.x += n.vx;
+          n.y += n.vy;
+
+          if (n.x < -10) n.x = width + 10;
+          if (n.x > width + 10) n.x = -10;
+          if (n.y < -10) n.y = height + 10;
+          if (n.y > height + 10) n.y = -10;
+
+          // Subtle attention-like attraction toward cursor
+          if (mouse.active) {
+            const dx = mouse.x - n.x;
+            const dy = mouse.y - n.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < mouseDist && dist > 18) {
+              ctx.strokeStyle = isDark
+                ? `rgba(56, 189, 248, ${(1 - dist / mouseDist) * 0.26})`
+                : `rgba(2, 132, 199, ${(1 - dist / mouseDist) * 0.18})`;
+              ctx.lineWidth = 0.85;
+              ctx.beginPath();
+              ctx.moveTo(n.x, n.y);
+              ctx.lineTo(mouse.x, mouse.y);
+              ctx.stroke();
+            }
+          }
+
+          for (let j = i + 1; j < nodes.length; j++) {
+            const m = nodes[j];
+            const dist = Math.hypot(n.x - m.x, n.y - m.y);
+            if (dist < linkDist) {
+              const alpha = (1 - dist / linkDist) * (isDark ? 0.13 : 0.1);
+              ctx.strokeStyle = isDark
+                ? `rgba(148, 163, 184, ${alpha})`
+                : `rgba(71, 85, 105, ${alpha})`;
+              ctx.lineWidth = 0.7;
+              ctx.beginPath();
+              ctx.moveTo(n.x, n.y);
+              ctx.lineTo(m.x, m.y);
+              ctx.stroke();
+            }
+          }
+
+          if (n.spark) {
+            const pulse = 0.45 + 0.55 * Math.sin(tick * 2 + n.phase);
+            drawFourPointStar(n.x, n.y, 4.2, pulse * 0.75, accentColor);
+          } else {
+            ctx.fillStyle = baseNodeColor;
+            ctx.beginPath();
+            ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else if (mode === 'sakura') {
+        for (const p of petals) {
+          p.sway += 0.018;
+          p.x += p.vx + Math.sin(p.sway) * 0.25;
+          p.y += p.vy;
+          p.angle += p.spin;
+
+          if (p.y > height + 16) {
+            p.y = -16;
+            p.x = Math.random() * width;
+          }
+          if (p.x < -16) p.x = width + 16;
+          if (p.x > width + 16) p.x = -16;
+
+          drawPetal(p, isDark);
+        }
+      }
+
+      rafId = requestAnimationFrame(render);
+    }
+
+    window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener(
+      'mousemove',
+      (e) => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.active = true;
+      },
+      { passive: true }
+    );
+    window.addEventListener(
+      'mouseleave',
+      () => {
+        mouse.active = false;
+      },
+      { passive: true }
+    );
+
+    window.__setAmbientMode = (nextMode) => {
+      mode = nextMode;
+      localStorage.setItem('ambient-mode', mode);
+      canvas.style.opacity = mode === 'off' ? '0' : '0.9';
+      if (mode !== 'off' && !rafId) {
+        rafId = requestAnimationFrame(render);
+      }
+      window.dispatchEvent(new CustomEvent('ambient-mode-changed', { detail: mode }));
+    };
+
+    window.__getAmbientMode = () => mode;
+
+    resize();
+    if (mode !== 'off') {
+      rafId = requestAnimationFrame(render);
+    } else {
+      canvas.style.opacity = '0';
+    }
+  })();
+</script>

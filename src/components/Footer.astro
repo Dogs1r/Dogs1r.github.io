@@ -1,0 +1,43 @@
+---
+import { siteConfig } from '@/config/site';
+import Icon from './Icon.astro';
+
+const year = new Date().getFullYear();
+const yearRange =
+  year > siteConfig.footer.startYear
+    ? `${siteConfig.footer.startYear}–${year}`
+    : `${siteConfig.footer.startYear}`;
+---
+
+<footer class="relative z-10 mt-20 border-t border-[var(--border)]">
+  <div class="max-w-3xl mx-auto px-5 sm:px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[var(--fg-subtle)]">
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono">
+      <span>© {yearRange} {siteConfig.name}</span>
+      <span class="opacity-40">·</span>
+      <span>{siteConfig.footer.note}</span>
+    </div>
+
+    <div class="flex items-center gap-4">
+      <a
+        href="/rss.xml"
+        class="inline-flex items-center gap-1.5 hover:text-[var(--accent)] transition-colors font-mono"
+        title="RSS Feed"
+      >
+        <Icon name="rss" class="w-3.5 h-3.5" />
+        <span>RSS</span>
+      </a>
+      <a
+        href="/blog"
+        class="hover:text-[var(--fg)] transition-colors font-mono"
+      >
+        Blog
+      </a>
+      <a
+        href={`mailto:${siteConfig.email}`}
+        class="hover:text-[var(--fg)] transition-colors font-mono"
+      >
+        Email
+      </a>
+    </div>
+  </div>
+</footer>

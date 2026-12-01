@@ -1,0 +1,44 @@
+---
+export interface Props {
+  type?: 'info' | 'tip' | 'warning' | 'note';
+  title?: string;
+}
+
+const { type = 'note', title } = Astro.props;
+
+const styles = {
+  note: {
+    border: 'border-l-[var(--accent)]',
+    bg: 'bg-[var(--accent-soft)]',
+    label: title || 'Note',
+    color: 'text-[var(--accent)]',
+  },
+  tip: {
+    border: 'border-l-emerald-500',
+    bg: 'bg-emerald-500/8',
+    label: title || 'Tip',
+    color: 'text-emerald-600 dark:text-emerald-400',
+  },
+  info: {
+    border: 'border-l-[var(--accent-2)]',
+    bg: 'bg-[var(--accent-2)]/10',
+    label: title || 'Insight',
+    color: 'text-[var(--accent-2)]',
+  },
+  warning: {
+    border: 'border-l-amber-500',
+    bg: 'bg-amber-500/10',
+    label: title || 'Warning',
+    color: 'text-amber-600 dark:text-amber-400',
+  },
+}[type];
+---
+
+<aside class={`my-6 rounded-r-lg border border-[var(--border)] border-l-[3px] ${styles.border} ${styles.bg} px-4 py-3.5`}>
+  <div class={`font-mono text-xs uppercase tracking-wider font-semibold mb-1.5 ${styles.color}`}>
+    {styles.label}
+  </div>
+  <div class="text-sm leading-relaxed text-[var(--fg)] [&>p]:my-1.5 [&>p:first-child]:mt-0 [&>p:last-child]:mb-0">
+    <slot />
+  </div>
+</aside>

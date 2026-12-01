@@ -1,0 +1,206 @@
+---
+import { siteConfig } from '@/config/site';
+import Icon from './Icon.astro';
+
+const pathname = Astro.url.pathname;
+
+function isActive(href: string) {
+  if (href === '/') return pathname === '/';
+  return pathname.startsWith(href);
+}
+---
+
+<header class="sticky top-0 z-40 w-full backdrop-blur-md bg-[var(--bg)]/80 border-b border-[var(--border)] transition-colors">
+  <div class="max-w-3xl mx-auto px-5 sm:px-6 h-15 flex items-center justify-between">
+    <!-- Minimalist Signature / Brand -->
+    <a
+      href="/"
+      class="group flex items-center gap-2.5 font-mono text-sm tracking-tight text-[var(--fg)] hover:text-[var(--accent)] transition-colors"
+      aria-label="Home"
+    >
+      <span class="relative flex h-2 w-2">
+        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--accent)] opacity-45"></span>
+        <span class="relative inline-flex rounded-full h-2 w-2 bg-[var(--accent)]"></span>
+      </span>
+      <span class="font-semibold tracking-tight">{siteConfig.name}</span>
+      <span class="hidden sm:inline text-[11px] text-[var(--fg-subtle)] group-hover:text-[var(--accent-2)] transition-colors">
+        // cs.ai
+      </span>
+    </a>
+
+    <!-- Desktop Navigation + Controls -->
+    <div class="flex items-center gap-1 sm:gap-2">
+      <nav class="hidden md:flex items-center gap-1 mr-1" aria-label="Main navigation">
+        {siteConfig.nav.map((item) => {
+          const active = isActive(item.href);
+          return (
+            <a
+              href={item.href}
+              class:list={[
+                'px-2.5 py-1.5 text-[13.5px] rounded-md transition-colors',
+                active
+                  ? 'text-[var(--fg)] font-medium bg-[var(--bg-subtle)]'
+                  : 'text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--bg-subtle)]',
+              ]}
+            >
+              {item.label}
+            </a>
+          );
+        })}
+      </nav>
+
+      <!-- Ambient Canvas Toggle (Neural / Sakura / Off) -->
+      <button
+        id="ambient-toggle"
+        type="button"
+        title="Switch ambient background (Neural / Sakura / Off)"
+        aria-label="Switch ambient background"
+        class="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-md text-xs font-mono text-[var(--fg-muted)] hover:text-[var(--accent)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
+      >
+        <Icon name="sparkles" class="w-3.5 h-3.5" />
+        <span id="ambient-label" class="hidden sm:inline text-[11px] uppercase">neural</span>
+      </button>
+
+      <!-- Light / Dark Theme Toggle (Circular View Transition) -->
+      <button
+        id="theme-toggle"
+        type="button"
+        title="Toggle light / dark theme"
+        aria-label="Toggle light or dark theme"
+        class="p-2 rounded-md text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
+      >
+        <span class="dark:hidden"><Icon name="moon" class="w-4 h-4" /></span>
+        <span class="hidden dark:inline"><Icon name="sun" class="w-4 h-4" /></span>
+      </button>
+
+      <!-- Mobile Menu Button -->
+      <button
+        id="mobile-menu-btn"
+        type="button"
+        aria-label="Open menu"
+        aria-expanded="false"
+        class="md:hidden p-2 rounded-md text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
+      >
+        <Icon name="menu" class="w-4 h-4" />
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Dropdown Navigation -->
+  <nav
+    id="mobile-menu"
+    class="hidden md:hidden border-t border-[var(--border)] bg-[var(--bg)]/95 backdrop-blur-md px-5 py-3"
+    aria-label="Mobile navigation"
+  >
+    <div class="flex flex-col gap-1">
+      {siteConfig.nav.map((item) => {
+        const active = isActive(item.href);
+        return (
+          <a
+            href={item.href}
+            class:list={[
+              'px-3 py-2 text-sm rounded-md transition-colors',
+              active
+                ? 'text-[var(--fg)] font-medium bg-[var(--bg-subtle)]'
+                : 'text-[var(--fg-muted)] hover:text-[var(--fg)] hover:bg-[var(--bg-subtle)]',
+            ]}
+          >
+            {item.label}
+          </a>
+        );
+      })}
+    </div>
+  </nav>
+</header>
+
+<script is:inline>
+  function bindNavbarControls() {
+    const themeBtn = document.getElementById('theme-toggle');
+    const ambientBtn = document.getElementById('ambient-toggle');
+    const ambientLabel = document.getElementById('ambient-label');
+    const mobileBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+
+    // Sync ambient label
+    const updateAmbientLabel = () => {
+      if (!ambientLabel) return;
+      const mode = (window.__getAmbientMode && window.__getAmbientMode()) || localStorage.getItem('ambient-mode') || 'neural';
+      ambientLabel.textContent = mode;
+    };
+    updateAmbientLabel();
+
+    if (ambientBtn && !ambientBtn.dataset.bound) {
+      ambientBtn.dataset.bound = 'true';
+      ambientBtn.addEventListener('click', () => {
+        const order = ['neural', 'sakura', 'off'];
+        const current = (window.__getAmbientMode && window.__getAmbientMode()) || 'neural';
+        const next = order[(order.indexOf(current) + 1) % order.length];
+        if (window.__setAmbientMode) window.__setAmbientMode(next);
+        updateAmbientLabel();
+      });
+    }
+
+    if (themeBtn && !themeBtn.dataset.bound) {
+      themeBtn.dataset.bound = 'true';
+      themeBtn.addEventListener('click', (event) => {
+        const isDark = document.documentElement.classList.contains('dark');
+        const nextDark = !isDark;
+
+        const applyTheme = () => {
+          document.documentElement.classList.toggle('dark', nextDark);
+          localStorage.setItem('theme', nextDark ? 'dark' : 'light');
+        };
+
+        // AntfuStyle circular ripple reveal via View Transitions API
+        if (
+          !document.startViewTransition ||
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+          applyTheme();
+          return;
+        }
+
+        const x = event.clientX;
+        const y = event.clientY;
+        const endRadius = Math.hypot(
+          Math.max(x, window.innerWidth - x),
+          Math.max(y, window.innerHeight - y)
+        );
+
+        const transition = document.startViewTransition(() => {
+          applyTheme();
+        });
+
+        transition.ready.then(() => {
+          const clipPath = [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`,
+          ];
+          document.documentElement.animate(
+            {
+              clipPath: nextDark ? [...clipPath].reverse() : clipPath,
+            },
+            {
+              duration: 420,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              pseudoElement: nextDark
+                ? '::view-transition-old(root)'
+                : '::view-transition-new(root)',
+            }
+          );
+        });
+      });
+    }
+
+    if (mobileBtn && mobileMenu && !mobileBtn.dataset.bound) {
+      mobileBtn.dataset.bound = 'true';
+      mobileBtn.addEventListener('click', () => {
+        const hidden = mobileMenu.classList.toggle('hidden');
+        mobileBtn.setAttribute('aria-expanded', String(!hidden));
+      });
+    }
+  }
+
+  bindNavbarControls();
+  document.addEventListener('astro:after-swap', bindNavbarControls);
+</script>

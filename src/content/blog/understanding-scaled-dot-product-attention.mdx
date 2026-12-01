@@ -1,0 +1,86 @@
+---
+title: "Why Scale by √d_k? Intuition Behind Scaled Dot-Product Attention"
+description: "A concise mathematical derivation of attention scaling, softmax temperature dynamics, and a minimal PyTorch implementation — complete with an interactive MDX explorer."
+date: 2026-10-18
+lang: "en"
+tags: ["Deep Learning", "Transformers", "Math"]
+pinned: true
+math: true
+readingTime: "5 min read"
+---
+
+import Callout from '@/components/mdx/Callout.astro';
+import AttentionDemo from '@/components/mdx/AttentionDemo.astro';
+
+When studying Transformers for the first time, the iconic attention equation looks deceptively simple:
+
+$$
+\operatorname{Attention}(Q, K, V) = \operatorname{softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}}\right) V
+$$
+
+Yet that single denominator $\sqrt{d_k}$ is doing heavy lifting for gradient stability. Let's derive why it exists and build intuition by playing with softmax temperature directly.
+
+## 1. Variance Growth of Inner Products
+
+Assume query vector $q \in \mathbb{R}^{d_k}$ and key vector $k \in \mathbb{R}^{d_k}$ have independent components with zero mean and unit variance:
+
+$$
+\mathbb{E}[q_i] = \mathbb{E}[k_i] = 0, \qquad \operatorname{Var}(q_i) = \operatorname{Var}(k_i) = 1
+$$
+
+Consider their dot product $z = q^\top k = \sum_{i=1}^{d_k} q_i k_i$. By linearity of expectation and independence across coordinates:
+
+$$
+\mathbb{E}[z] = 0, \qquad \operatorname{Var}(z) = \sum_{i=1}^{d_k} \operatorname{Var}(q_i)\operatorname{Var}(k_i) = d_k
+$$
+
+If $d_k = 128$, the unscaled logits have standard deviation $\sqrt{128} \approx 11.3$. Passing values of magnitude $\pm 15$ into $\operatorname{softmax}$ pushes the distribution into extreme saturation, where the Jacobian:
+
+$$
+\frac{\partial p_i}{\partial z_j} = p_i (\delta_{ij} - p_j)
+$$
+
+vanishes almost everywhere because $p_i \in \{0, 1\}$. Dividing by $\sqrt{d_k}$ normalizes the variance back to $1$:
+
+$$
+\operatorname{Var}\!\left(\frac{q^\top k}{\sqrt{d_k}}\right) = \frac{d_k}{d_k} = 1
+$$
+
+<Callout type="info" title="Connection to Temperature">
+  Scaling logits by $1 / \sqrt{d_k}$ is mathematically equivalent to setting the softmax temperature to $\tau = \sqrt{d_k}$. Without it, wider attention heads automatically operate at a much lower effective temperature!
+</Callout>
+
+## 2. Interactive Exploration (MDX Widget)
+
+Because this blog supports **MDX**, we can embed live interactive visualizers right alongside LaTeX derivations. Drag the temperature slider $\tau$ below to see how logit scaling shapes the attention distribution:
+
+<AttentionDemo />
+
+## 3. Clean PyTorch Implementation
+
+Below is a compact, memory-safe PyTorch reference (with automatic syntax highlighting and one-click copy):
+
+```python
+import math
+import torch
+import torch.nn.functional as F
+
+def scaled_dot_product_attention(
+    q: torch.Tensor,  # [B, H, L, D]
+    k: torch.Tensor,  # [B, H, S, D]
+    v: torch.Tensor,  # [B, H, S, D]
+    causal: bool = True,
+) -> torch.Tensor:
+    d_k = q.size(-1)
+    scores = torch.matmul(q, k.transpose(-2, -1)) / math.sqrt(d_k)
+
+    if causal:
+        L, S = scores.size(-2), scores.size(-1)
+        mask = torch.triu(torch.ones(L, S, device=q.device, dtype=torch.bool), diagonal=1)
+        scores = scores.masked_fill(mask, float("-inf"))
+
+    attn = F.softmax(scores, dim=-1)
+    return torch.matmul(attn, v)
+```
+
+In production training or serving, prefer `torch.nn.functional.scaled_dot_product_attention` so PyTorch automatically dispatches to **FlashAttention-2/3** kernels with $\mathcal{O}(N)$ HBM memory instead of materializing the $N \times N$ attention matrix.

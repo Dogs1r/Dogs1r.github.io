@@ -1,0 +1,83 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProjectCard from '@/components/ProjectCard.astro';
+
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const categories = ['All', ...new Set(projects.map((p) => p.data.category))];
+---
+
+<BaseLayout title="Projects" description="Selected AI research prototypes, ML systems, and open-source developer tools.">
+  <div class="slide-enter-content">
+    <header class="mb-9">
+      <p class="font-mono text-xs uppercase tracking-wider text-[var(--accent)] mb-2">
+        // Projects & Engineering
+      </p>
+      <h1 class="text-3xl font-bold tracking-tight text-[var(--fg)]">Projects</h1>
+      <p class="mt-2.5 text-[15px] text-[var(--fg-muted)] leading-relaxed max-w-2xl">
+        Research codebases, ML inference systems, and open-source utilities. Click any project card to read architecture notes, benchmarks, and implementation details.
+      </p>
+
+      <!-- Category Filter Tabs -->
+      <div class="mt-6 flex flex-wrap gap-2" id="project-filters">
+        {categories.map((cat, idx) => (
+          <button
+            type="button"
+            data-cat={cat}
+            class:list={[
+              'px-3 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer',
+              idx === 0
+                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                : 'border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg-muted)] hover:text-[var(--fg)]',
+            ]}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" id="projects-grid">
+      {projects.map((project) => (
+        <div data-project-category={project.data.category}>
+          <ProjectCard project={project} />
+        </div>
+      ))}
+    </div>
+  </div>
+</BaseLayout>
+
+<script is:inline>
+  function bindProjectFilters() {
+    const container = document.getElementById('project-filters');
+    const grid = document.getElementById('projects-grid');
+    if (!container || !grid || container.dataset.bound) return;
+
+    container.dataset.bound = 'true';
+    const buttons = Array.from(container.querySelectorAll('button[data-cat]'));
+    const cards = Array.from(grid.querySelectorAll('[data-project-category]'));
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const selected = btn.dataset.cat;
+        buttons.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('border-[var(--accent)]', active);
+          b.classList.toggle('bg-[var(--accent-soft)]', active);
+          b.classList.toggle('text-[var(--accent)]', active);
+          b.classList.toggle('border-[var(--border)]', !active);
+          b.classList.toggle('bg-[var(--bg-elevated)]', !active);
+          b.classList.toggle('text-[var(--fg-muted)]', !active);
+        });
+
+        cards.forEach((card) => {
+          const match = selected === 'All' || card.dataset.projectCategory === selected;
+          card.style.display = match ? '' : 'none';
+        });
+      });
+    });
+  }
+
+  bindProjectFilters();
+  document.addEventListener('astro:after-swap', bindProjectFilters);
+</script>
