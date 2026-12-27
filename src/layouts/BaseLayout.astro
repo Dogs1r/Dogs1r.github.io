@@ -15,8 +15,10 @@ export interface Props {
 const {
   title = siteConfig.siteTitle,
   description = siteConfig.siteDescription,
-  wide = false,
+  wide = siteConfig.layout.pageWidth === 'wide',
 } = Astro.props;
+
+const containerWidth = wide ? 'max-w-4xl' : 'max-w-3xl';
 
 const fullTitle = title === siteConfig.siteTitle ? title : `${title} · ${siteConfig.name}`;
 ---
@@ -28,7 +30,7 @@ const fullTitle = title === siteConfig.siteTitle ? title : `${title} · ${siteCo
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
     <link rel="alternate" type="application/rss+xml" title={siteConfig.siteTitle} href="/rss.xml" />
     <title>{fullTitle}</title>
 
@@ -47,8 +49,7 @@ const fullTitle = title === siteConfig.siteTitle ? title : `${title} · ${siteCo
       (() => {
         const apply = () => {
           const saved = localStorage.getItem('theme');
-          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          const isDark = saved ? saved === 'dark' : prefersDark;
+          const isDark = saved ? saved === 'dark' : true;
           document.documentElement.classList.toggle('dark', isDark);
         };
         apply();
@@ -61,7 +62,7 @@ const fullTitle = title === siteConfig.siteTitle ? title : `${title} · ${siteCo
     <AmbientCanvas />
     <Navbar />
 
-    <main class={`relative z-10 flex-1 w-full mx-auto px-5 sm:px-6 pt-10 sm:pt-14 pb-10 ${wide ? 'max-w-5xl' : 'max-w-3xl'}`}>
+    <main class={`relative z-10 flex-1 w-full mx-auto px-5 sm:px-6 pt-10 sm:pt-14 pb-10 ${containerWidth}`}>
       <slot />
     </main>
 

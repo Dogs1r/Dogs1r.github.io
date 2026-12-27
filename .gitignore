@@ -20,3 +20,6 @@ pnpm-debug.log*
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+# Local blog drafting materials (not published to GitHub Pages)
+_drafts/

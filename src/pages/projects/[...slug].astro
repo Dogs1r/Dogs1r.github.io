@@ -5,13 +5,23 @@ import Icon from '@/components/Icon.astro';
 
 export async function getStaticPaths() {
   const projects = await getCollection('projects');
-  return projects.map((project) => ({
-    params: { slug: project.id },
-    props: { project },
-  }));
+  return projects.map((project) => {
+    const baseId = project.id.replace(/-(en|zh)$/, '');
+    const alternateProject = projects.find(
+      (candidate) =>
+        candidate.id !== project.id &&
+        candidate.id.replace(/-(en|zh)$/, '') === baseId &&
+        candidate.data.lang !== project.data.lang,
+    );
+
+    return {
+      params: { slug: project.id },
+      props: { project, alternateProject },
+    };
+  });
 }
 
-const { project } = Astro.props;
+const { project, alternateProject } = Astro.props;
 const { Content } = await render(project);
 const { title, subtitle, category, year, tags, metrics, github, demo, paper } = project.data;
 ---
@@ -42,6 +52,14 @@ const { title, subtitle, category, year, tags, metrics, github, demo, paper } = 
       <p class="mt-2 text-base text-[var(--fg-muted)]">{subtitle}</p>
 
       <div class="mt-4 flex flex-wrap items-center gap-2">
+        {alternateProject && (
+          <a
+            href={`/projects/${alternateProject.id}`}
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--accent)] bg-[var(--accent-soft)] text-xs font-mono text-[var(--accent)] hover:opacity-80 transition-opacity"
+          >
+            {project.data.lang === 'zh' ? 'English version' : '中文版本'}
+          </a>
+        )}
         {github && (
           <a
             href={github}

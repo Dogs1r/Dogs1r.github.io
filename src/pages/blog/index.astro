@@ -43,10 +43,6 @@ function formatMonthDay(date: Date) {
           <span>RSS Feed</span>
         </a>
       </div>
-      <p class="mt-2.5 text-[15px] text-[var(--fg-muted)] leading-relaxed">
-        Articles written naturally in English or 中文 — supporting <span class="font-mono text-xs px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)]">LaTeX</span>, annotated code blocks, and interactive MDX demos.
-      </p>
-
       <!-- Language Filter (All / EN / 中文) -->
       <div class="mt-6 flex items-center gap-2" id="blog-lang-filters">
         <button
@@ -107,6 +103,11 @@ function formatMonthDay(date: Date) {
                       {post.data.math && (
                         <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--accent-soft)] text-[var(--accent)]">
                           LaTeX
+                        </span>
+                      )}
+                      {post.data.attachments && post.data.attachments.length > 0 && (
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded border border-[var(--border)] text-[var(--fg-muted)]">
+                          Files ({post.data.attachments.length})
                         </span>
                       )}
                     </div>

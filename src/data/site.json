@@ -1,0 +1,120 @@
+{
+  "name": "Dogsir",
+  "nativeName": "Baoji Wang",
+  "authorHighlight": "Baoji Wang",
+  "handle": "@Dogs1r",
+  "siteTitle": "homepage of Dogsir",
+  "siteDescription": "Undergraduate student at EECS, Peking University, focusing on multimodal understanding, generative models, embodied intelligence, efficient inference, and agentic systems.",
+  "avatar": "/images/avatar.jpg",
+  "email": "wbj698@stu.pku.edu.cn",
+  "location": "Haidian Beijing",
+  "layout": {
+    "pageWidth": "normal",
+    "avatarPosition": "right",
+    "avatarShape": "rounded",
+    "showExperience": true,
+    "showProjects": true,
+    "showPublications": false,
+    "showBlog": true,
+    "showAbout": false,
+    "showSkills": true,
+    "showHonors": true
+  },
+  "status": {
+    "active": true,
+    "code": "SYS.ONLINE",
+    "label": "OPEN TO 2027/2028 AI INTERNSHIPS"
+  },
+  "avatarQuotes": [
+    "Training models & brewing matcha.",
+    "Loss is going down — today is a good day.",
+    "Currently reading: Attention & State Space Models.",
+    "Always happy to chat about AI, systems, or anime!"
+  ],
+  "heroIntro": [
+    "I am an undergraduate student at the School of Electronics Engineering and Computer Science (EECS), Peking University.",
+    "My work focuses on **multimodal understanding**, **generative models**, and **embodied intelligence**, with additional interests in **agentic workflows** and **efficient inference systems**."
+  ],
+  "interests": [
+    "Anime?Cartoons? Games!!",
+    "Agentic Thinking",
+    "Efficient ML Systems",
+    "Multimodal Models",
+    "Embodied Intelligence"
+  ],
+  "nav": [
+    {
+      "label": "Home",
+      "href": "/"
+    },
+    {
+      "label": "Projects",
+      "href": "/projects"
+    },
+    {
+      "label": "Publications",
+      "href": "/publications"
+    },
+    {
+      "label": "Blog",
+      "href": "/blog"
+    }
+  ],
+  "socials": [
+    {
+      "name": "GitHub",
+      "url": "https://github.com/Dogs1r",
+      "icon": "github",
+      "handle": "Dogs1r"
+    },
+    {
+      "name": "Email",
+      "url": "mailto:wbj698@stu.pku.edu.cn",
+      "icon": "mail",
+      "handle": "Email"
+    }
+  ],
+  "experiences": [
+    {
+      "role": "Undergraduate of EECS,PKU",
+      "organization": "EECS, Peking University",
+      "period": "2024.09 —2028.6(expected)",
+      "location": "Beijing, CN",
+      "type": "Education",
+      "highlights": [],
+      "tags": []
+    },
+    {
+      "role": "Undergraduate Internship in Peking University Wuji Joint Laboratory.",
+      "organization": "Wuji Tech",
+      "period": "2026.07 — 2026.12",
+      "type": "Internship",
+      "highlights": [
+        "VLA post-training; VLA optimization for soft-body tasks (rope for instance)."
+      ],
+      "tags": [
+        "VLA & embodied intelligence"
+      ]
+    }
+  ],
+  "publications": [],
+  "skills": [
+    {
+      "group": "AI / Machine Learning",
+      "items": [
+        "PyTorch",
+        "CUDA / Triton",
+        "vLLM",
+        "HuggingFace",
+        "DeepSpeed",
+        "JAX",
+        "Weights & Biases"
+      ]
+    }
+  ],
+  "honors": [],
+  "footer": {
+    "startYear": 2026,
+    "note": "Crafted with Astro, MDX & KaTeX."
+  }
+}

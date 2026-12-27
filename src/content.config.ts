@@ -14,6 +14,15 @@ const blog = defineCollection({
     pinned: z.boolean().default(false),
     math: z.boolean().default(false),
     readingTime: z.string().optional(),
+    repo: z.string().optional(),
+    attachments: z
+      .array(
+        z.object({
+          label: z.string(),
+          file: z.string(),
+        })
+      )
+      .default([]),
   }),
 });
 
@@ -30,9 +39,9 @@ const projects = defineCollection({
     order: z.number().default(99),
     tags: z.array(z.string()).default([]),
     metrics: z.string().optional(),
-    github: z.string().url().optional(),
-    demo: z.string().url().optional(),
-    paper: z.string().url().optional(),
+    github: z.string().optional(),
+    demo: z.string().optional(),
+    paper: z.string().optional(),
   }),
 });
 

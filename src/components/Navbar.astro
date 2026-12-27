@@ -3,6 +3,17 @@ import { siteConfig } from '@/config/site';
 import Icon from './Icon.astro';
 
 const pathname = Astro.url.pathname;
+const containerWidth = siteConfig.layout.pageWidth === 'wide' ? 'max-w-4xl' : 'max-w-3xl';
+const isDev = import.meta.env.DEV;
+
+// Automatically hide navbar tabs whose section toggle is turned off in Keystatic
+const visibleNav = siteConfig.nav.filter((item) => {
+  if (item.href === '/projects' && !siteConfig.layout.showProjects) return false;
+  if (item.href === '/publications' && !siteConfig.layout.showPublications) return false;
+  if (item.href === '/blog' && !siteConfig.layout.showBlog) return false;
+  if (item.href === '/about' && !siteConfig.layout.showAbout) return false;
+  return true;
+});
 
 function isActive(href: string) {
   if (href === '/') return pathname === '/';
@@ -11,7 +22,7 @@ function isActive(href: string) {
 ---
 
 <header class="sticky top-0 z-40 w-full backdrop-blur-md bg-[var(--bg)]/80 border-b border-[var(--border)] transition-colors">
-  <div class="max-w-3xl mx-auto px-5 sm:px-6 h-15 flex items-center justify-between">
+  <div class={`${containerWidth} mx-auto px-5 sm:px-6 h-15 flex items-center justify-between`}>
     <!-- Minimalist Signature / Brand -->
     <a
       href="/"
@@ -31,7 +42,7 @@ function isActive(href: string) {
     <!-- Desktop Navigation + Controls -->
     <div class="flex items-center gap-1 sm:gap-2">
       <nav class="hidden md:flex items-center gap-1 mr-1" aria-label="Main navigation">
-        {siteConfig.nav.map((item) => {
+        {visibleNav.map((item) => {
           const active = isActive(item.href);
           return (
             <a
@@ -48,6 +59,18 @@ function isActive(href: string) {
           );
         })}
       </nav>
+
+      {/* Dev-only quick link to Keystatic visual editor (stripped automatically on build) */}
+      {isDev && (
+        <a
+          href="/keystatic"
+          target="_blank"
+          title="Open Keystatic Visual Editor (local dev only)"
+          class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-mono border border-[var(--accent)]/40 bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent)] hover:text-white transition-colors"
+        >
+          <span>Edit</span>
+        </a>
+      )}
 
       <!-- Ambient Canvas Toggle (Neural / Sakura / Off) -->
       <button
@@ -93,7 +116,7 @@ function isActive(href: string) {
     aria-label="Mobile navigation"
   >
     <div class="flex flex-col gap-1">
-      {siteConfig.nav.map((item) => {
+      {visibleNav.map((item) => {
         const active = isActive(item.href);
         return (
           <a
