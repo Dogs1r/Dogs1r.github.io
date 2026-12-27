@@ -90,7 +90,8 @@
       "period": "2026.07 — 2026.12",
       "type": "Internship",
       "highlights": [
-        "VLA post-training; VLA optimization for soft-body tasks (rope for instance)."
+          "Collected real-robot demonstrations with the Wuji Hand V1 and used the task data to fine-tune a π0.5 policy.",
+          "Designed framework components and task-specific optimization strategies for soft-rope manipulation, including cat's-cradle tasks."
       ],
       "tags": [
         "VLA & embodied intelligence"
