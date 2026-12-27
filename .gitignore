@@ -23,3 +23,6 @@ Thumbs.db
 
 # Local blog drafting materials (not published to GitHub Pages)
 _drafts/
+
+# Local agent instructions (do not publish to the repository)
+AGENTS.md
